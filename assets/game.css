@@ -45,3 +45,64 @@ dialog:has(.transcript){width:min(92%,660px);max-height:90dvh;padding:clamp(18px
 .transcript p{margin:4px 0 18px;font-size:17px;line-height:1.75}
 .transcript .reply{background:#101b2c;border-left:3px solid #84e5d3;padding:12px 16px;color:#ffe4ac}
 
+/* Keep the status and controls in their own row, even on narrow screens. */
+.work-area{display:contents}
+#hint[data-result]{font-weight:bold;color:#cfdbef;border-left:4px solid;padding-inline:10px}
+#hint[data-result="match"]{color:#83ebd8}
+#hint[data-result="doubt"]{color:#ffc063}
+.record-link{
+ position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;
+ fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;
+ color:#77ffdf;filter:drop-shadow(0 1px 1px #081322) drop-shadow(0 0 2px #091625);
+}
+.record-link.doubt{color:#ffb443}
+.record-link.none{color:#c6d9ff}
+.record-link.none .wire{stroke-dasharray:1 9;stroke-width:3.5}
+.record-link g{stroke-width:2.5}
+.record-link .pulse{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .record-link .pulse{display:block;stroke:#fff;stroke-width:2;stroke-dasharray:9 100;animation:send-signal .8s linear 2 both}
+ .record-link.doubt .pulse{animation-direction:alternate;animation-duration:.55s;animation-iteration-count:3}
+ .record-link.none .pulse{display:none}
+ .record-link.none .wire{animation:drift-dots .75s linear infinite}
+ .record-link g>*{transform-box:fill-box;transform-origin:center;animation:mark-record .55s ease-out 2}
+ @keyframes send-signal{from{stroke-dashoffset:9}to{stroke-dashoffset:-100}}
+ @keyframes drift-dots{to{stroke-dashoffset:-20}}
+ @keyframes mark-record{from{transform:scale(1.45)}to{transform:scale(1)}}
+}
+@media(max-width:680px){
+ .working{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+ .working #app{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
+ .working .work-area{display:block;overflow:auto;min-height:0}
+ .working footer{position:static;min-width:0}
+ .working #hint{width:100%;height:3.2em;text-align:center;align-content:center}
+}
+
+dialog:has(.interview){width:min(94%,690px);padding:clamp(16px,3vw,32px);max-height:92dvh}
+.interview .question{margin:14px 0 22px auto;width:83%;text-align:right;animation:appear .22s ease-out}
+.interview b{font-size:14px;color:#ffce8c}
+.interview p{margin:5px 0 0;text-align:left;font-size:17px;line-height:1.7;padding:13px 16px;border-radius:12px 0 12px 12px;background:#394056}
+.interview .answer{display:flex;gap:14px;align-items:start;animation:appear .3s ease-out 1.1s backwards}
+.answer canvas{width:clamp(60px,16vw,105px);aspect-ratio:1;object-fit:cover;border:2px solid #658888;flex-shrink:0}
+.answer b{color:#84e5d3}
+.answer p{background:#103036;border-radius:0 12px 12px;border-left:3px solid #84e5d3}
+.interview.instant .question,.interview.instant .answer{animation:none}
+.interview-actions{display:flex;justify-content:space-between;flex-wrap:wrap;margin-top:22px}
+.interview-actions .gold{margin-left:auto}
+
+.timeline{width:min(95%,1080px);padding:clamp(16px,2.6vw,36px);animation:none}
+.timeline .tline{gap:4px;row-gap:12px}
+.timeline .hand{min-height:72px;margin:8px 0 16px;padding:6px;border:2px dashed #516272}
+.timeline .hand:empty:before{content:"카드를 여기로 끌어 되돌리기";margin:auto;color:#a1bcce;font-size:14px}
+.timeline .plus{margin:0;min-width:34px;padding:9px 5px}
+.timeline .plus:disabled{opacity:.65;box-shadow:none;cursor:default}
+.timeline [data-pile]{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;max-width:min(166px,52vw)}
+.timeline .lifted{opacity:.4}
+.timeline.dragging .plus{opacity:1;border-color:#84e5d3}
+.timeline.dragging .drop-here{background:#ffbf6e;color:#142133;outline:3px solid #ffdf9d}
+.timeline.dragging .hand.drop-here:before{color:#142133}
+.floating-card{position:fixed;transform:translate(-50%,calc(-100% - 16px));pointer-events:none;z-index:100;box-shadow:0 6px 15px #0007;border:2px solid #ffb45c;font-weight:bold}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+

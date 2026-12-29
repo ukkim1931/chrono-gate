@@ -6,6 +6,7 @@
 <header><strong>◈　제7검문소</strong><span id="status"></span><nav id="nav"></nav></header>
 <main id="app"></main><dialog id="pop"></dialog>
 <script src="assets/city.js"></script><script src="assets/portrait.js"></script>
+<script src="assets/interactions.js"></script>
 <script src="content/unit2.js" onerror="document.write('<script src=content/sample.js><\/script>')"></script>
 <script>
 const $=id=>document.getElementById(id),app=$('app'),pop=$('pop'),data=window.CHRONO_CONTENT
@@ -78,10 +79,10 @@ function call(){
  d=cases[i];mode='compare';sel=[];found=asked=false;stamp=verdict=0;page=-1;z=2
  let n=i+1,first=!i||cases[i-1].day!==d.day,y=days[d.day]
  setScreen('working',training?'조작 연습　·　점수 미반영':chapter.title+'　/　'+(d.day+1)+'일차　·　심사 '+n+' / '+cases.length,exitNav())
- app.innerHTML=`<section class="window"><canvas id=face width=200 height=100></canvas><article id=talk></article><div class="orders"><small>오늘의 지침</small><br>${y.rule}</div></section>
+ app.innerHTML=`<div class="work-area"><section class="window"><canvas id=face width=200 height=100></canvas><article id=talk></article><div class="orders"><small>오늘의 지침</small><br>${y.rule}</div></section>
  <section id=desk><div id=card class=doc><div class=handle>인물 등록증 <span>⠿　ID 0${n}</span></div>${field('id','등록명',d.id)+field('place','소속 · 신분',d.place)+field('life','활동 시기',d.life)}<button id=pad onclick="ink()">도장 찍는 곳</button></div>
  <div class="doc blue"><div class=handle>업적 증명서 <span>⠿　AC 0${n}</span></div>${field('owner','기록상 인물',d.owner)+field('date','사건 연도',d.date)+field('act','기록된 활동',d.act)}</div><div id=manual class=doc hidden></div></section>
- <footer><div id=hint role=status></div><div id=tools></div></footer>`
+ </div><footer><div id=hint role=status></div><div id=tools></div></footer>`
  paintPortrait($('face'),d.id)
  $('face').setAttribute('aria-label',d.id+'의 초상')
  talk();drag();tools()
@@ -168,10 +169,11 @@ function guide(){
 }
 function tools(msg){
  const two=sel.length===2
+ if(!two||verdict||msg)delete $('hint').dataset.result
  $('tools').innerHTML=btn('▤ 매뉴얼','book(page<0?0:-1)')+btn('제자리','resetDocs()')+(verdict?
  (training?'':btn('다시 조사','reopen()'))+`<button class=gold onclick="give()" ${two?'':'disabled'}>근거 제출 →</button>`:
  (found&&!asked?btn('추궁','ask()','gold'):'')+btn('도장','tray()','gold'))
- $('hint').textContent=training?guide():msg||(verdict?'판정 근거 '+sel.length+'/2　'+sel.map(label).join(' ↔ '):stamp?'등록증 아래에 도장을 찍으세요.':two?reaction():'대조 '+sel.length+'/2　서류나 매뉴얼에서 두 줄을 고르세요.')
+ $('hint').textContent=training?guide():msg||(verdict?'판정 근거 '+sel.length+'/2　'+sel.map(label).join(' ↔ '):two?reaction():stamp?'등록증 아래에 도장을 찍으세요.':'대조 '+sel.length+'/2　서류나 매뉴얼에서 두 줄을 고르세요.')
  document.querySelectorAll('.guide').forEach(e=>e.classList.remove('guide'))
  if(training&&step===-2)document.querySelectorAll('#desk .doc:not(#manual) .handle').forEach(h=>h.classList.add('guide'))
  else if(training&&step===-1){
@@ -180,7 +182,7 @@ function tools(msg){
    else if(page!==tab)document.querySelectorAll('.tabs button')[tab].classList.add('guide')
  }else if(training&&![1,2].includes(step)&&!two)el(pair().find(k=>!sel.includes(k)))?.classList.add('guide')
 }
-function reaction(){let r=relation(d,...sel);return r==='match'?'두 기록이 서로 맞습니다.':r==='none'?'이 두 줄만으로는 알 수 없습니다. 틀렸다는 뜻은 아닙니다.':asked?'어긋나 보입니다. 해명을 확인하세요.':'어긋나 보입니다. 추궁할 수 있습니다.'}
+function reaction(){let r=relation(d,...sel);return r==='match'?'서로 맞음':r==='none'?'두 줄만으로는 알 수 없음 · 틀렸다는 뜻은 아닙니다.':asked?'어긋나 보임 · 해명을 확인하세요.':'어긋나 보임 · 추궁할 수 있습니다.'}
 function choose(k){
  if(training&&step<0){
    if(step===-1&&k===lookupTarget().key){
@@ -193,7 +195,9 @@ function choose(k){
  if(sel.length===2)sel=[]
  sel=sel[0]===k?[]:[...sel,k];highlight()
  if(!verdict&&sel.length===2){
- if(relation(d,...sel)==='doubt')found=true
+ const result=relation(d,...sel)
+ if(result==='doubt')found=true
+ showComparison(result,el(sel[0]),el(sel[1]))
  if(training)step=found?1:2
  }
  tools()
@@ -201,7 +205,7 @@ function choose(k){
 function ask(){
  if(training)step=2
  asked=true;sel=[];talk();tools('해명도 기록과 대조하세요.')
- readReply()
+ speakReply()
 }
 function readReply(){
  if(!asked)return
@@ -250,10 +254,21 @@ function advance(){if(cases[i+1]&&cases[i+1].day===d.day){i++;return call()}
  hand=cards[d.day].map(({t,l,y})=>({t,l,y,fresh:true}));pick=null;tries=0;chron()}
 
 /* ───────── 연표 놓기 ───────── */
-function chron(msg='카드를 고른 뒤 들어갈 자리 ＋ 를 누르세요.',done){
+function chron(msg='카드를 연표로 끌어 놓거나, 카드를 고른 뒤 ＋를 누르세요.',done=false){
  $('status').textContent=(d.day+1)+'일차　/　하루 마감'
- let slot=j=>pick===null?'<i>›</i>':btn('＋','place('+j+')','plus" aria-label="'+(j+1)+'번째 자리에 놓기')
- app.innerHTML=`<section class="panel lead"><small>하루 마감　/　연표 정리</small><h2>먼저 일어난 일부터 놓으세요</h2><div class=hint aria-live=polite>${msg}</div><div class=tline>${tl.map((c,j)=>slot(j)+(c.y===0?'<b class=era>기원전 ｜ 기원후</b>':c.fresh?btn(c.t,'back('+j+')','tcard fresh'):`<div class=tcard><em>${c.l}</em>${c.t}</div>`)).join('')+slot(tl.length)}</div>${done?btn(i+1<cases.length?'다음 근무일':queue.length?'다음 중단원':'근무 마치기','nextDay()','gold'):`<div class=hand>${hand.map((c,j)=>btn((tries?'<em>'+c.l+'</em>':'')+c.t,'take('+j+')','tcard'+(pick===j?' active':''))).join('')}</div><button class=gold onclick="check()" ${hand.length?'disabled':''}>순서 확인</button>`}</section>`}
+ const slot=j=>done?'<i>›</i>':`<button class="plus" data-slot="${j}" onclick="place(${j})" aria-label="${j+1}번째 자리에 놓기" ${pick===null?'disabled':''}>＋</button>`
+ const card=(c,j,onLine)=>`<button class="tcard${onLine?' fresh':pick===j?' active':''}" data-pile="${onLine?'line':'hand'}" data-index="${j}" onclick="${onLine?'back':'take'}(${j})">${tries&&!onLine?'<em>'+c.l+'</em>':''}${c.t}</button>`
+ const row=tl.map((c,j)=>slot(j)+(c.y===0?'<b class=era>기원전 ｜ 기원후</b>':c.fresh?card(c,j,true):`<div class=tcard><em>${c.l}</em>${c.t}</div>`)).join('')+slot(tl.length)
+ app.innerHTML=`<section class="panel lead timeline">
+ <small>하루 마감　/　연표 정리</small><h2>먼저 일어난 일부터 놓으세요</h2>
+ <div class=hint aria-live=polite>${msg}</div><div class=tline>${row}</div>
+ ${done?btn(i+1<cases.length?'다음 근무일':queue.length?'다음 중단원':'근무 마치기','nextDay()','gold'):`
+ <small>오늘의 카드 · 놓은 카드는 다시 끌거나 눌러서 되돌릴 수 있어요.</small>
+ <div class=hand>${hand.map((c,j)=>card(c,j,false)).join('')}</div>
+ <button class=gold onclick="check()" ${hand.length?'disabled':''}>순서 확인</button>`}
+ </section>`
+ if(!done)bindTimeline(app.querySelector('.timeline'))
+}
 function take(j){pick=pick===j?null:j;chron();(document.querySelector('.plus')||document.querySelector('.hand button')).focus()}
 function place(j){tl.splice(j,0,...hand.splice(pick,1));pick=null;chron();(document.querySelector('.hand button')||document.querySelector('.lead>.gold')).focus()}
 function back(j){hand.push(...tl.splice(j,1));pick=null;chron()}
